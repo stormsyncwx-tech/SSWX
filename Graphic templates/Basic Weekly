@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StormSync Media | Weather Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Agbalumo&family=Wittgenstein:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #07080c;
+            --card-bg: #11141f;
+            --periwinkle: #CCCCFF;
+            --text-main: #ffffff;
+            --text-dim: #b0b3c5;
+            --c-temp: #ff8c00; --c-hum: #00f2ff;
+            --c-precip: #3d85c6; --c-sky: #ffffff;
+            --c-wind: #4ef08d; --c-uv: #bf40bf;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Wittgenstein', serif;
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .title-tag, .status-headline, .leg-title, .weekly-avg-display, button {
+            font-family: 'Agbalumo', system-ui;
+        }
+
+        /* --- Admin Search Panel --- */
+        .admin-panel {
+            background: #1a1c2e; padding: 15px; border-radius: 12px;
+            margin-bottom: 25px; display: flex; gap: 8px;
+            border: 1px solid var(--periwinkle); width: 100%; max-width: 500px;
+        }
+        input { background: #000; border: 1px solid #333; color: white; padding: 10px; border-radius: 6px; flex-grow: 1; font-family: 'Wittgenstein'; }
+        button { background: var(--periwinkle); border: none; padding: 10px 15px; cursor: pointer; border-radius: 6px; color: #000; }
+
+        /* --- Main Graphic --- */
+        #forecast-graphic {
+            width: 100%; max-width: 500px;
+            background: var(--bg-dark); padding: 35px;
+            border-radius: 24px; border: 1px solid #1f2235;
+            box-shadow: 0 0 60px rgba(0,0,0,1);
+        }
+
+        .header { text-align: center; margin-bottom: 25px; }
+        .logo { width: 180px; margin-bottom: 10px; }
+        .title-tag { color: var(--periwinkle); font-size: 1.3rem; text-transform: uppercase; }
+        .city-label { font-size: 1rem; color: var(--text-dim); margin-top: 5px; font-style: italic; }
+
+        /* Headline Card */
+        .detail-card {
+            background: linear-gradient(145deg, #161929, #0d0f1a);
+            border: 1px solid rgba(204, 204, 255, 0.2);
+            border-radius: 18px; padding: 25px; margin-bottom: 25px;
+        }
+        .status-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .status-headline { color: var(--periwinkle); font-size: 1.6rem; }
+        .score-box { font-size: 1.4rem; font-weight: bold; background: rgba(0,0,0,0.4); padding: 10px 15px; border-radius: 10px; border: 1px solid var(--periwinkle); }
+        
+        /* OFFICIAL DESCRIPTION */
+        .day-description { font-size: 1.2rem; line-height: 1.6; color: var(--periwinkle); font-weight: bold; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; text-transform: capitalize; }
+
+        /* 7-Day Tabs */
+        .tabs-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 30px; }
+        .tab { background: var(--card-bg); padding: 15px 0; border-radius: 10px; text-align: center; cursor: pointer; border: 1px solid transparent; transition: 0.4s; }
+        .tab.active { border-color: var(--periwinkle); background: #1c1f33; transform: scale(1.1); box-shadow: 0 0 20px rgba(204,204,255,0.2); }
+        .tab-day { font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 5px; font-weight: 700; }
+        .tab-score { font-size: 15px; color: var(--periwinkle); font-family: 'Agbalumo'; }
+
+        /* Progress Bars */
+        .metric-row { margin-bottom: 22px; }
+        .metric-info { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; font-weight: 900; }
+        .progress-bg { height: 10px; background: #000; border-radius: 10px; border: 1px solid #222; position: relative; }
+        .progress-fill { height: 100%; border-radius: 10px; position: relative; z-index: 2; transition: 1.2s cubic-bezier(0.1, 1, 0.2, 1); }
+        .glow-halo { position: absolute; top: 0; left: 0; height: 100%; border-radius: 10px; filter: blur(10px); opacity: 0.45; z-index: 1; transition: 1.2s cubic-bezier(0.1, 1, 0.2, 1); }
+
+        .bar-temp, .halo-temp { background: var(--c-temp); }
+        .bar-hum, .halo-hum { background: var(--c-hum); }
+        .bar-precip, .halo-precip { background: var(--c-precip); }
+        .bar-sky, .halo-sky { background: var(--c-sky); }
+        .bar-wind, .halo-wind { background: var(--c-wind); }
+        .bar-uv, .halo-uv { background: var(--c-uv); }
+
+        /* Weekly Average */
+        .weekly-avg-display { text-align: center; padding: 20px; margin-top: 15px; border-top: 2px solid #1f2235; font-size: 1.3rem; color: var(--periwinkle); }
+
+        /* Legend with Number Ranges */
+        .legend-grid { margin-top: 20px; width: 100%; max-width: 500px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .legend-item { background: #11141f; padding: 12px; border-radius: 12px; border: 1px solid #1f2235; text-align: center; }
+        .leg-title { font-size: 10px; display: block; margin-bottom: 4px; }
+        .leg-range { font-size: 10px; color: var(--text-dim); font-family: 'Wittgenstein'; }
+        
+        .t-perfect { color: #4ef08d; } .t-pristine { color: #00f2ff; }
+        .t-great { color: #CCCCFF; } .t-nice { color: #ffcc00; }
+        .t-notgood { color: #ff8c00; } .t-terrible { color: #ff4d4d; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-panel">
+        <input type="text" id="cityInput" placeholder="Enter City...">
+        <button onclick="searchCity()">REFRESH</button>
+        <button onclick="useMyLocation()" style="background: #2a2d45; color: #CCCCFF; border: 1px solid #CCCCFF;">📍 LOCATE</button>
+    </div>
+
+    <div id="forecast-graphic">
+        <div class="header">
+            <img src="1000058733.png" class="logo" alt="StormSync Media">
+            <div class="title-tag">Weekly Weather Outlook</div>
+            <div id="locationName" class="city-label">Searching...</div>
+        </div>
+
+        <div class="detail-card">
+            <div class="status-header">
+                <span id="mainHeadline" class="status-headline">---</span>
+                <span id="mainScore" class="score-box">--</span>
+            </div>
+            <div id="dayDescription" class="day-description">Official Forecast Loading...</div>
+        </div>
+
+        <div class="tabs-row" id="tabs"></div>
+
+        <div class="metric-row"><div class="metric-info" style="color: var(--c-temp)"><span>🌡️ TEMPERATURE</span><span id="val-temp">--</span></div><div class="progress-bg"><div id="bar-temp" class="progress-fill bar-temp"></div><div id="halo-temp" class="glow-halo halo-temp"></div></div></div>
+        <div class="metric-row"><div class="metric-info" style="color: var(--c-hum)"><span>💧 HUMIDITY</span><span id="val-hum">--</span></div><div class="progress-bg"><div id="bar-hum" class="progress-fill bar-hum"></div><div id="halo-hum" class="glow-halo halo-hum"></div></div></div>
+        <div class="metric-row"><div class="metric-info" style="color: var(--c-precip)"><span>🌧️ PRECIPITATION</span><span id="val-precip">--</span></div><div class="progress-bg"><div id="bar-precip" class="progress-fill bar-precip"></div><div id="halo-precip" class="glow-halo halo-precip"></div></div></div>
+        <div class="metric-row"><div class="metric-info" style="color: var(--c-sky)"><span>☁️ SKY COVER</span><span id="val-sky">--</span></div><div class="progress-bg"><div id="bar-sky" class="progress-fill bar-sky"></div><div id="halo-sky" class="glow-halo halo-sky"></div></div></div>
+        <div class="metric-row"><div class="metric-info" style="color: var(--c-wind)"><span>🌬️ WIND SPEED</span><span id="val-wind">--</span></div><div class="progress-bg"><div id="bar-wind" class="progress-fill bar-wind"></div><div id="halo-wind" class="glow-halo halo-wind"></div></div></div>
+        <div class="metric-row"><div class="metric-info" style="color: var(--c-uv)"><span>☀️ UV INDEX</span><span id="val-uv">--</span></div><div class="progress-bg"><div id="bar-uv" class="progress-fill bar-uv"></div><div id="halo-uv" class="glow-halo halo-uv"></div></div></div>
+
+        <div class="weekly-avg-display" id="weeklyAvg">WEEKLY AVERAGE: --</div>
+    </div>
+
+    <div class="legend-grid">
+        <div class="legend-item"><span class="leg-title t-perfect">PERFECT</span><span class="leg-range">100-90</span></div>
+        <div class="legend-item"><span class="leg-title t-pristine">PRISTINE</span><span class="leg-range">89-80</span></div>
+        <div class="legend-item"><span class="leg-title t-great">GREAT</span><span class="leg-range">79-70</span></div>
+        <div class="legend-item"><span class="leg-title t-nice">NICE</span><span class="leg-range">69-55</span></div>
+        <div class="legend-item"><span class="leg-title t-notgood">NOT GOOD</span><span class="leg-range">54-40</span></div>
+        <div class="legend-item"><span class="leg-title t-terrible">TERRIBLE</span><span class="leg-range">39-0</span></div>
+    </div>
+
+    <script>
+        const weatherCodes = {
+            0: "Clear Sky", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Overcast",
+            45: "Fog", 48: "Depositing Rime Fog", 51: "Light Drizzle", 53: "Moderate Drizzle",
+            55: "Dense Drizzle", 61: "Slight Rain", 63: "Moderate Rain", 65: "Heavy Rain",
+            71: "Slight Snowfall", 73: "Moderate Snowfall", 75: "Heavy Snowfall",
+            80: "Slight Rain Showers", 81: "Moderate Rain Showers", 82: "Violent Rain Showers",
+            95: "Thunderstorm", 96: "Thunderstorm with Slight Hail", 99: "Thunderstorm with Heavy Hail"
+        };
+
+        let weatherData = [];
+        window.onload = useMyLocation;
+
+        function getTier(score) {
+            if (score >= 90) return { text: "PERFECT", class: "t-perfect" };
+            if (score >= 80) return { text: "PRISTINE", class: "t-pristine" };
+            if (score >= 70) return { text: "GREAT", class: "t-great" };
+            if (score >= 55) return { text: "NICE", class: "t-nice" };
+            if (score >= 40) return { text: "NOT GOOD", class: "t-notgood" };
+            return { text: "TERRIBLE", class: "t-terrible" };
+        }
+
+        async function fetchWeather(lat, lon, label) {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,precipitation_probability_max,windspeed_10m_max,uv_index_max&hourly=relativehumidity_2m,cloudcover&temperature_unit=fahrenheit&windspeed_unit=mph&timezone=auto`;
+            const res = await fetch(url);
+            const data = await res.json();
+            document.getElementById('locationName').innerText = label;
+            processWeather(data);
+        }
+
+        function processWeather(data) {
+            weatherData = [];
+            let totalWeekScore = 0;
+            for (let i = 0; i < 7; i++) {
+                const startIdx = i * 24;
+                const avgHum = data.hourly.relativehumidity_2m.slice(startIdx, startIdx + 24).reduce((a, b) => a + b) / 24;
+                const avgSky = data.hourly.cloudcover.slice(startIdx, startIdx + 24).reduce((a, b) => a + b) / 24;
+                const day = {
+                    date: new Date(data.daily.time[i]).toLocaleDateString('en-US', { weekday: 'short' }),
+                    code: data.daily.weather_code[i],
+                    high: data.daily.temperature_2m_max[i],
+                    precip: data.daily.precipitation_probability_max[i],
+                    wind: data.daily.windspeed_10m_max[i],
+                    uv: data.daily.uv_index_max[i],
+                    hum: Math.round(avgHum),
+                    sky: Math.round(avgSky)
+                };
+                day.s_temp = Math.max(0, 100 - Math.abs(day.high - 72) * 2.5);
+                day.s_precip = 100 - day.precip;
+                day.s_wind = Math.max(0, 100 - (day.wind * 4));
+                day.s_uv = Math.max(0, 100 - (day.uv * 10));
+                day.s_hum = Math.max(0, 100 - Math.abs(day.hum - 45) * 1.5);
+                day.s_sky = 100 - (day.sky * 0.8);
+                day.totalScore = Math.round((day.s_temp + day.s_precip + day.s_wind + day.s_uv + day.s_hum + day.s_sky) / 6);
+                totalWeekScore += day.totalScore;
+                weatherData.push(day);
+            }
+            document.getElementById('weeklyAvg').innerText = `WEEKLY AVERAGE: ${Math.round(totalWeekScore / 7)}`;
+            renderTabs();
+            updateUI(0);
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('tabs');
+            container.innerHTML = '';
+            weatherData.forEach((day, i) => {
+                const tab = document.createElement('div');
+                tab.className = 'tab';
+                tab.onclick = () => updateUI(i);
+                tab.innerHTML = `<span class="tab-day">${day.date}</span><span class="tab-score">${day.totalScore}</span>`;
+                container.appendChild(tab);
+            });
+        }
+
+        function updateUI(index) {
+            const day = weatherData[index];
+            document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === index));
+            const tier = getTier(day.totalScore);
+            const headline = document.getElementById('mainHeadline');
+            headline.innerText = `${day.date.toUpperCase()}: ${tier.text}`;
+            headline.className = `status-headline ${tier.class}`;
+            document.getElementById('mainScore').innerText = day.totalScore;
+            
+            // Official WMO Description
+            const officialDesc = weatherCodes[day.code] || "Variable Conditions";
+            document.getElementById('dayDescription').innerText = `Conditions: ${officialDesc}`;
+
+            setMetric('temp', day.s_temp, `${Math.round(day.high)}°F`);
+            setMetric('hum', day.s_hum, `${day.hum}%`);
+            setMetric('precip', day.s_precip, `${day.precip}%`);
+            setMetric('sky', day.s_sky, `${day.sky}%`);
+            setMetric('wind', day.s_wind, `${Math.round(day.wind)} mph`);
+            setMetric('uv', day.s_uv, `Idx ${Math.round(day.uv)}`);
+        }
+
+        function setMetric(id, score, text) {
+            const pct = Math.max(5, score) + '%';
+            document.getElementById(`bar-${id}`).style.width = pct;
+            document.getElementById(`halo-${id}`).style.width = pct;
+            document.getElementById(`val-${id}`).innerText = text;
+        }
+
+        function useMyLocation() {
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const { latitude, longitude } = pos.coords;
+                const res = await fetch(`https://geocoding-api.open-meteo.com/v1/get?latitude=${latitude}&longitude=${longitude}`);
+                const data = await res.json();
+                fetchWeather(latitude, longitude, data.name || "Local Area");
+            }, () => fetchWeather(40.41, -83.89, "Lakeview, OH"));
+        }
+
+        async function searchCity() {
+            const city = document.getElementById('cityInput').value;
+            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`);
+            const data = await res.json();
+            if (data.results) {
+                const { latitude, longitude, name, admin1 } = data.results[0];
+                fetchWeather(latitude, longitude, `${name}, ${admin1}`);
+            }
+        }
+    </script>
+</body>
+</html>
+
